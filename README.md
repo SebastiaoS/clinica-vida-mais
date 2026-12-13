@@ -49,3 +49,41 @@ Utilize qualquer um dos logins abaixo para testar os diferentes perfis e permiss
 * **Corpo Médico:** Fila ordenada por gravidade, prontuário clínico, emissão de receituário/atestado, alerta de reavaliação e leitura/impressão de laudos laboratoriais.
 * **Laboratório:** Recebimento de amostras, processamento e envio de laudos técnicos exclusivos para o médico.
 * **Administração:** Relatórios gerenciais e gestão de acessos das 25 vagas por setor.
+
+* ## 🔄 Fluxo de Atendimento (BPMN Simplificado)
+
+```mermaid
+flowchart TD
+    subgraph RECEPCAO [1. Recepção]
+        A([Início: Chegada do Paciente]) --> B[Cadastro / Busca LGPD]
+        B --> C{Validação Lógica<br/>A, B, C, D}
+        C -- Bloqueado --> Z([Atendimento Bloqueado])
+        C -- Liberado --> D[Check-in e Comprovante]
+    end
+
+    subgraph ENFERMAGEM [2. Enfermagem]
+        D -- Consulta --> E[Triagem e Protocolo Manchester]
+        D -- Exame --> H[Controle de Exames e Coletas]
+        H -- Laboratorial --> H1[Amostra Coletada - Amarelo]
+        H -- Imagem / Cardio --> H2[Em Andamento - Amarelo]
+        H2 --> H3[Exame Concluído - Verde]
+        G[Sala de Medicação + Sinais Pós-Medicação] --> I[Status: Reavaliar]
+    end
+
+    subgraph MEDICO [3. Corpo Médico]
+        E --> F[Fila Priorizada Manchester]
+        I --> F
+        F --> J[Consulta, Diagnóstico e Prescrição]
+        J -- Prescrição Interna --> G
+        J -- Alta / Receita / Atestado --> M([Fim: Alta Ambulatorial])
+        H3 --> L[Monitoramento e Impressão de Laudo]
+    end
+
+    subgraph LABORATORIO [4. Laboratório]
+        H1 --> K1[Marcar Recebido]
+        K1 --> K2[Marcar Executado]
+        K2 --> K3[Entregar Resultado Exclusivo ao Médico]
+        K3 --> L
+    end
+```
+
