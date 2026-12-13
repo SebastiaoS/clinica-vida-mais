@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda e Triagem - Clínica Vida+</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-body">
+    <header class="topbar">
+        <div class="topbar-brand">
+            <h1>Clínica Vida+</h1>
+            <span class="badge-setor">{{ perfil|upper }}</span>
+        </div>
+        <div class="topbar-user">
+            <a href="{{ url_for('painel') }}" class="btn-sair">Voltar ao Painel</a>
+            <a href="{{ url_for('logout') }}" class="btn-sair">Sair</a>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <h2>Agendamento e Atendimento </h2>
+        <p class="dashboard-subtitle">Verifique os requisitos do paciente para liberar Consulta ou Demanda Espontânea e emita a guia de atendimento.</p>
+
+        {% with mensagens = get_flashed_messages() %}
+          {% if mensagens %}
+            <div style="background:#e3f2fd; color:#01579b; padding:0.85rem; border-radius:6px; margin-bottom:1.2rem; font-weight:600;">
+              {{ mensagens }}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <section class="module-card" style="margin-bottom: 2rem;">
+            <h3>Novo Registro de Atendimento</h3>
+            <form action="{{ url_for('novo_agendamento') }}" method="POST" class="form-grid">
+                <div class="input-group">
+                    <label for="filtro_paciente">Pesquisar (Nome,CPF,Prontuário)</label>
+                    <input type="text" id="filtro_paciente" placeholder="Digite para filtrar os 150 pacientes...">
+                </div>
+
+                <div class="input-group">
+                    <label for="paciente_id">Selecione o Paciente *</label>
+                    <select id="paciente_id" name="paciente_id" required>
+                        <option value="">-- Escolha um paciente --</option>
+                        {% for p in pacientes %}
+                        <option value="{{ p['id'] }}">{{ p['nome'] }} (Pront: {{ p['prontuario'] }} | {{ p['convenio'] }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+               <div class="input-group">
+                    <label for="tipo_atendimento">Modalidade de Atendimento *</label>
+                    <select id="tipo_atendimento" name="tipo_atendimento" onchange="avaliarLogicaTela()" required>
+                        <option value="Agendamento">Agendamento</option>
+                        <option value="Demanda Espontânea">Demanda Espontânea</option>
+                        <option value="Exame">Exame</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="finalidade">Finalidade do Atendimento *</label>
+                    <select id="finalidade" name="finalidade" required>
+                        <option value="Consulta">Consulta (Encaminhar p/ Triagem)</option>
+                        <option value="Exame">Exame (Encaminhar p/ Coleta)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="especialidade_exame">Especialidade / Motivo *</label>
+                    <input type="text" id="especialidade_exame" name="especialidade_exame" list="lista_sugestoes" placeholder="Ex: Clínica Geral, Cardiologia, Pronto Atendimento" required>
+                    <datalist id="lista_sugestoes">
+                        <option value="Clínica Geral">
+                        <option value="Cardiologia">
+                        <option value="Ortopedia">
+                        <option value="Geriatria">
+                        <option value="Pronto Atendimento ">
+                        <option value="Exame Laboratorial">
+                        <option value="Exame de Imagem">
+                        <option value="Exame Cardiológico">
+                    </datalist>
+                </div>
+
+                 <div class="input-group">
+                    <label for="data_hora">Data e Horário (06:00 às 18:00) *</label>
+                    <input type="datetime-local" id="data_hora" name="data_hora" onchange="avaliarLogicaTela()" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="observacoes">Observações Clínicas / Recepção</label>
+                    <input type="text" id="observacoes" name="observacoes" placeholder="Ex: Encaminhamento imediato, retorno...">
+                </div>
+
+                <div style="grid-column: 1 / -1; background:#f8fafc; border:1px solid #cfd8dc; border-radius:8px; padding:1rem; margin-top:0.5rem;">
+                    <strong style="color:#01579b; display:block; margin-bottom:0.6rem;">Verificação de Requisitos do Paciente:</strong>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:0.75rem;">
+                        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:600;">
+                            <input type="checkbox" id="cond_a" name="cond_a" checked onchange="avaliarLogicaTela()">
+                            <span>Possui agendamento marcado</span>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:600;">
+                            <input type="checkbox" id="cond_b" name="cond_b" checked onchange="avaliarLogicaTela()">
+                            <span>Documentos em dia (RG/CPF válidos)</span>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:600;">
+                            <input type="checkbox" id="cond_c" name="cond_c" checked onchange="avaliarLogicaTela()">
+                            <span>Médico disponível no horário</span>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:600;">
+                            <input type="checkbox" id="cond_d" name="cond_d" checked onchange="avaliarLogicaTela()">
+                            <span>Pagamentos anteriores em dia</span>
+                        </label>
+                    </div>
+
+                    <div id="baloes_erro" style="display:none; margin-top:0.9rem; flex-direction:column; gap:0.45rem;"></div>
+
+                    {% if perfil == 'administrador' %}
+                    <div id="painel_tecnico_admin" style="margin-top:0.8rem; padding:0.65rem; border-radius:6px; background:#eceff1; color:#37474f; font-family:monospace; font-size:0.85rem; font-weight:700;"></div>
+                    {% endif %}
+                </div>
+
+                <div class="input-group" style="display:flex; align-items:flex-end;">
+                    <button type="submit" id="btn_salvar_agenda" class="btn-entrar">Confirmar Atendimento</button>
+                </div>
+            </form>
+        </section>
+
+         <section class="module-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3>Atendimentos Registrados ({{ agendamentos|length }})</h3>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Data / Hora</th>
+                            <th>Prontuário</th>
+                            <th>Paciente</th>
+                            <th>Modalidade</th>
+                            {% if perfil == 'administrador' %}
+                            <th>Log Lógico (Admin)</th>
+                            {% endif %}
+                            <th>Status</th>
+                            <th style="text-align:center;">Ações / Impressão</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ag in agendamentos %}
+                        <tr>
+                            <td><strong>{{ ag['data_hora'].replace('T', ' ') }}</strong></td>
+                            <td><strong style="color:#01579b;">{{ ag['prontuario'] }}</strong></td>
+                            <td>
+                                <strong>{{ ag['paciente_nome'] }}</strong>
+                                <div style="font-size:0.78rem; color:#546e7a;">{{ ag['especialidade_exame'] }} ({{ ag['convenio'] }})</div>
+                            </td>
+                           <td>
+                                {% if ag['tipo_atendimento'] == 'Exame' or '[Exame]' in ag['especialidade_exame'] or 'exame' in ag['especialidade_exame'].lower() %}
+                                    <span style="background:#f3e5f5; color:#6a1b9a; padding:0.2rem 0.55rem; border-radius:6px; font-weight:700; font-size:0.8rem;">Exame</span>
+                                {% elif ag['tipo_atendimento'] == 'Demanda Espontânea' or ag['tipo_atendimento'] == 'Emergência' %}
+                                    <span style="background:#fff3e0; color:#e65100; padding:0.2rem 0.55rem; border-radius:6px; font-weight:700; font-size:0.8rem;">Demanda Espontânea</span>
+                                {% else %}
+                                    <span style="background:#e3f2fd; color:#01579b; padding:0.2rem 0.55rem; border-radius:6px; font-weight:700; font-size:0.8rem;">Consulta Agendada</span>
+                                {% endif %}
+                            </td>
+                            {% if perfil == 'administrador' %}
+                            <td style="font-size:0.8rem; font-family:monospace;">
+                                <span style="padding:0.15rem 0.4rem; border-radius:4px; background:{{ '#e8f5e9' if ag['cond_a_agendado'] else '#ffebee' }}; color:{{ '#1b5e20' if ag['cond_a_agendado'] else '#b71c1c' }};">A:{{ 'V' if ag['cond_a_agendado'] else 'F' }}</span>
+                                <span style="padding:0.15rem 0.4rem; border-radius:4px; background:{{ '#e8f5e9' if ag['cond_b_documentos'] else '#ffebee' }}; color:{{ '#1b5e20' if ag['cond_b_documentos'] else '#b71c1c' }};">B:{{ 'V' if ag['cond_b_documentos'] else 'F' }}</span>
+                                <span style="padding:0.15rem 0.4rem; border-radius:4px; background:{{ '#e8f5e9' if ag['cond_c_medico'] else '#ffebee' }}; color:{{ '#1b5e20' if ag['cond_c_medico'] else '#b71c1c' }};">C:{{ 'V' if ag['cond_c_medico'] else 'F' }}</span>
+                                <span style="padding:0.15rem 0.4rem; border-radius:4px; background:{{ '#e8f5e9' if ag['cond_d_pagamentos'] else '#ffebee' }}; color:{{ '#1b5e20' if ag['cond_d_pagamentos'] else '#b71c1c' }};">D:{{ 'V' if ag['cond_d_pagamentos'] else 'F' }}</span>
+                            </td>
+                            {% endif %}
+                            <td>
+                                <span style="background:#eceff1; color:#263238; padding:0.25rem 0.6rem; border-radius:12px; font-weight:700; font-size:0.8rem;">{{ ag['status'] }}</span>
+                            </td>
+                            <td style="text-align:center;">
+                                <div style="display:flex; gap:0.4rem; justify-content:center; flex-wrap:wrap;">
+                                     {% if perfil == 'administrador' %}
+                                    <a href="{{ url_for('imprimir_comprovante', agendamento_id=ag['id']) }}" target="_blank" style="background-color:#0277bd; color:#ffffff; text-decoration:none; padding:0.4rem 0.7rem; border-radius:4px; font-size:0.8rem; font-weight:600;">
+                                        Imprimir Auditoria
+                                    </a>
+                                    {% endif %}
+                                    {% if ag['status'] == 'Agendado' %}
+                                    <form action="{{ url_for('realizar_checkin', agendamento_id=ag['id']) }}" method="POST">
+                                        <button type="submit" style="background-color:#2e7d32; color:#ffffff; border:none; padding:0.4rem 0.7rem; border-radius:4px; font-size:0.8rem; font-weight:600; cursor:pointer;">
+                                            Check-in
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    {% if ag['status'] != 'Cancelado' %}
+                                    <form action="{{ url_for('cancelar_agendamento', agendamento_id=ag['id']) }}" method="POST" onsubmit="return confirm('Deseja cancelar este atendimento?');">
+                                        <button type="submit" style="background-color:#c62828; color:#ffffff; border:none; padding:0.4rem 0.7rem; border-radius:4px; font-size:0.8rem; font-weight:600; cursor:pointer;">
+                                            Cancelar
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="{{ 7 if perfil == 'administrador' else 6 }}" style="text-align:center; color:#607d8b; padding:1.5rem;">Nenhum atendimento registrado ainda.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const inputFiltro = document.getElementById('filtro_paciente');
+        const selectPaciente = document.getElementById('paciente_id');
+        const todasOpcoes = Array.from(selectPaciente.options);
+
+        inputFiltro.addEventListener('input', function () {
+            const termo = inputFiltro.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            selectPaciente.innerHTML = '';
+
+            todasOpcoes.forEach(opt => {
+                const textoOpt = opt.text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                if (opt.value === '' || textoOpt.includes(termo)) {
+                    selectPaciente.appendChild(opt);
+                }
+            });
+        });
+
+        function avaliarLogicaTela() {
+            const modalidade = document.getElementById('tipo_atendimento').value;
+            const A = document.getElementById('cond_a').checked;
+            const B = document.getElementById('cond_b').checked;
+            const C = document.getElementById('cond_c').checked;
+            const D = document.getElementById('cond_d').checked;
+
+            const containerBaloes = document.getElementById('baloes_erro');
+            const painelAdmin = document.getElementById('painel_tecnico_admin');
+            const btn = document.getElementById('btn_salvar_agenda');
+
+            let liberado = false;
+            let formula = '';
+            let erros = [];
+            const dataHoraVal = document.getElementById('data_hora').value;
+            if (dataHoraVal && dataHoraVal.includes('T')) {
+                const horaEscolhida = dataHoraVal.split('T')[1];
+                if (horaEscolhida < '06:00' || horaEscolhida > '18:00') {
+                    erros.push('Horário fora do expediente: a clínica funciona somente das 06:00 às 18:00.');
+                }
+            }
+
+            if (modalidade === 'Demanda espontânea') {
+                liberado = C && (B || D);
+                formula = 'C ∧ (B ∨ D)';
+                if (!C) {
+                    erros.push('Não há médico disponível no momento para atendimento de Demanda espontânea.');
+                }
+                if (!B && !D) {
+                    erros.push('Para Demanda espontânea, é necessário apresentar documento válido (RG/CPF) ou estar com pagamentos em dia.');
+                }
+            } else {
+                liberado = (A && B && C) || (B && C && D);
+                formula = '(A ∧ B ∧ C) ∨ (B ∧ C ∧ D)';
+                if (!B) {
+                    erros.push('Documentação obrigatória (RG/CPF) pendente ou inválida.');
+                }
+                if (!C) {
+                    erros.push('Não há médico disponível no horário selecionado.');
+                }
+                if (!A && !D) {
+                    erros.push('Paciente sem agendamento prévio e com pendência financeira anterior.');
+                }
+            }
+
+            if (erros.length > 0) {
+                containerBaloes.style.display = 'flex';
+                containerBaloes.innerHTML = erros.map(msg =>
+                    `<div style="background:#ffebee; color:#b71c1c; border-left:4px solid #c62828; padding:0.65rem 0.9rem; border-radius:6px; font-size:0.88rem; font-weight:600;">
+                        ⚠️ ${msg}
+                    </div>`
+                ).join('');
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+            } else {
+                containerBaloes.style.display = 'none';
+                containerBaloes.innerHTML = '';
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            }
+
+            if (painelAdmin) {
+                const resumo = `A=${A ? 'V' : 'F'}, B=${B ? 'V' : 'F'}, C=${C ? 'V' : 'F'}, D=${D ? 'V' : 'F'}`;
+                painelAdmin.textContent = `[Visão Admin] ${liberado ? 'LIBERADO' : 'BLOQUEADO'} | Expressão: ${formula} | ${resumo}`;
+            }
+        }
+
+        avaliarLogicaTela();
+    </script>
+</body>
+</html>

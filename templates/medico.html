@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atendimento Médico - Clínica Vida+</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-body">
+    <header class="topbar">
+        <div class="topbar-brand">
+            <h1>Clínica Vida+</h1>
+            <span class="badge-setor">{{ perfil|upper }}</span>
+        </div>
+        <div class="topbar-user">
+            <a href="{{ url_for('painel') }}" class="btn-sair">Voltar ao Painel</a>
+            <a href="{{ url_for('logout') }}" class="btn-sair">Sair</a>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <h2>Consultório e Atendimento Médico</h2>
+        <p class="dashboard-subtitle">Pacientes triados pela enfermagem e retornos pós-medicação, ordenados por
+            prioridade clínica.</p>
+
+        {% with mensagens = get_flashed_messages() %}
+        {% if mensagens %}
+        <div
+            style="background:#e3f2fd; color:#01579b; padding:0.85rem; border-radius:6px; margin-bottom:1.2rem; font-weight:600;">
+            {{ mensagens[0] }}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <section class="module-card" style="margin-bottom: 2rem; border-top: 4px solid #2e7d32;">
+            <h3>Monitoramento de Exames e Coletas ({{ exames_painel|length }})</h3>
+            <div style="overflow-x:auto; margin-top:0.8rem;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Prontuário</th>
+                            <th>Paciente</th>
+                            <th>Categoria / Exame</th>
+                            <th>Horários (Início / Término)</th>
+                            <th style="text-align:center;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ex in exames_painel %}
+                        <tr>
+                            <td><strong style="color:#01579b;">{{ ex['prontuario'] }}</strong></td>
+                            <td><strong>{{ ex['paciente_nome'] }}</strong></td>
+                            <td>
+                                <strong>{{ ex['especialidade_exame'] }}</strong>
+                                {% if ex['tipo_exame'] %}
+                                <span style="font-size:0.78rem; color:#546e7a;">({{ ex['tipo_exame'] }})</span>
+                                {% endif %}
+                            </td>
+                            <td style="font-size:0.85rem;">
+                                Início: <strong>{{ ex['horario_inicio'] or '--:--' }}</strong> |
+                                Término: <strong>{{ ex['horario_termino'] or '--:--' }}</strong>
+                            </td>
+                            <td style="text-align:center;">
+                                {% if ex['status'] in ['Amostra Coletada', 'Em Andamento'] %}
+                                <span
+                                    style="background:#fff8e1; color:#f57f17; border:1px solid #fbc02d; padding:0.35rem 0.75rem; border-radius:12px; font-weight:700; font-size:0.82rem; display:inline-block;">
+                                    ● {{ ex['status'] }}
+                                </span>
+                                {% elif ex['status'] == 'Exame Concluído' %}
+                                <span
+                                    style="background:#e8f5e9; color:#2e7d32; border:1px solid #66bb6a; padding:0.35rem 0.75rem; border-radius:12px; font-weight:700; font-size:0.82rem; display:inline-block;">
+                                    ✔ Concluído
+                                </span>
+                                {% elif ex['status'] == 'Resultado Entregue' %}
+                                <span
+                                    style="background:#e8f5e9; color:#2e7d32; border:1px solid #66bb6a; padding:0.35rem 0.75rem; border-radius:12px; font-weight:700; font-size:0.82rem; display:inline-block;">
+                                    ✔ Resultado Entregue
+                                </span>
+                                {% if ex['laudo_resultado'] %}
+                                <div
+                                    style="margin-top:0.45rem; display:flex; gap:0.35rem; justify-content:center; flex-wrap:wrap;">
+                                    <button type="button" data-paciente="{{ ex['paciente_nome'] }}"
+                                        data-exame="{{ ex['especialidade_exame'] }}"
+                                        data-laudo="{{ ex['laudo_resultado'] }}"
+                                        data-resp="{{ ex['responsavel_laboratorio'] or 'Laboratório' }}"
+                                        onclick="alert('LAUDO LABORATORIAL\n\nPaciente: ' + this.dataset.paciente + '\nExame: ' + this.dataset.exame + '\nResponsável: ' + this.dataset.resp + '\n\nRESULTADO:\n' + this.dataset.laudo)"
+                                        style="background:#01579b; color:#ffffff; border:none; padding:0.35rem 0.65rem; border-radius:4px; font-size:0.78rem; font-weight:600; cursor:pointer;">
+                                        📄 Ler Laudo
+                                    </button>
+                                    <a href="{{ url_for('imprimir_laudo_exame', agendamento_id=ex['agendamento_id']) }}"
+                                        target="_blank"
+                                        style="background:#6a1b9a; color:#ffffff; text-decoration:none; padding:0.35rem 0.65rem; border-radius:4px; font-size:0.78rem; font-weight:600;">
+                                        🖨️ Imprimir Laudo
+                                    </a>
+                                </div>
+                                {% endif %}
+
+                                {% else %}
+                                <span
+                                    style="background:#eceff1; color:#546e7a; padding:0.35rem 0.75rem; border-radius:12px; font-size:0.82rem; display:inline-block;">
+                                    Aguardando Coleta
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" style="text-align:center; color:#607d8b; padding:1.2rem;">Nenhum exame em
+                                coleta, andamento ou concluído no momento.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+
+
+        <section class="module-card" style="margin-bottom: 2rem;">
+            <h3>Fila de Atendimento e Reavaliação Médica ({{ fila|length }} pacientes)</h3>
+            <div style="overflow-x:auto; margin-top:0.8rem;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Status / Risco</th>
+                            <th>Prontuário</th>
+                            <th>Paciente</th>
+                            <th>Sinais Vitais (Triagem)</th>
+                            <th>Queixa Principal</th>
+                            <th style="text-align:center;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in fila %}
+                        <tr>
+                            <td>
+                                {% if item['status_fila'] == 'Reavaliar' %}
+                                <span
+                                    style="display:inline-block; background:#fff3e0; color:#e65100; border:1px solid #ffb74d; padding:0.2rem 0.5rem; border-radius:6px; font-weight:800; font-size:0.75rem; margin-bottom:0.25rem;">REAVALIAR</span><br>
+                                {% endif %}
+                                <strong>{{ item['classificacao_risco'] }}</strong>
+                            </td>
+                            <td><strong style="color:#01579b;">{{ item['prontuario'] }}</strong></td>
+                            <td>
+                                <strong>{{ item['paciente_nome'] }}</strong>
+                                <div style="font-size:0.78rem; color:#546e7a;">{{ item['idade'] }} anos | {{
+                                    item['especialidade_exame'] }}</div>
+                            </td>
+                            <td style="font-size:0.82rem;">
+                                PA: <strong>{{ item['pressao_arterial'] }}</strong> |
+                                T: {{ item['temperatura'] or '-' }}°C |
+                                FC: {{ item['frequencia_cardiaca'] or '-' }} |
+                                O₂: {{ item['saturacao_o2'] or '-' }}%
+                            </td>
+                            <td>{{ item['queixa_principal'] }}</td>
+                            <td style="text-align:center;">
+                                <div style="display:flex; gap:0.4rem; justify-content:center; flex-wrap:wrap;">
+                                    <button type="button" data-agendamento="{{ item['agendamento_id'] }}"
+                                        data-paciente="{{ item['paciente_id'] }}"
+                                        data-triagem="{{ item['triagem_id'] }}" data-nome="{{ item['paciente_nome'] }}"
+                                        data-idade="{{ item['idade'] }}" data-prontuario="{{ item['prontuario'] }}"
+                                        data-risco="{{ item['classificacao_risco'] }}"
+                                        data-pa="{{ item['pressao_arterial'] }}"
+                                        data-temp="{{ item['temperatura'] or '-' }}"
+                                        data-fc="{{ item['frequencia_cardiaca'] or '-' }}"
+                                        data-spo2="{{ item['saturacao_o2'] or '-' }}"
+                                        data-peso="{{ item['peso'] or '-' }}" data-altura="{{ item['altura'] or '-' }}"
+                                        data-medicacoes="{{ item['medicacoes_em_uso'] or 'Nenhuma' }}"
+                                        data-queixa="{{ item['queixa_principal'] }}"
+                                        data-relato="{{ item['descricao_clinica'] or '' }}"
+                                        data-statusfila="{{ item['status_fila'] }}"
+                                        data-diaganterior="{{ item['diag_anterior'] or '' }}"
+                                        data-evolucaoanterior="{{ item['evolucao_anterior'] or '' }}"
+                                        data-horaenf="{{ item['horario_administracao'] or '' }}"
+                                        data-obsenf="{{ item['observacoes_execucao'] or '' }}"
+                                        onclick="chamarPacienteMedico(this)"
+                                        style="background-color:#0277bd; color:#ffffff; border:none; padding:0.45rem 0.75rem; border-radius:4px; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                                        Atender
+                                    </button>
+                                    <form
+                                        action="{{ url_for('cancelar_consulta_medico', agendamento_id=item['agendamento_id']) }}"
+                                        method="POST"
+                                        onsubmit="const m = prompt('Informe o motivo do cancelamento pelo médico:'); if(!m) return false; this.motivo_cancelamento.value = m;">
+                                        <input type="hidden" name="motivo_cancelamento" value="">
+                                        <button type="submit"
+                                            style="background-color:#c62828; color:#ffffff; border:none; padding:0.45rem 0.75rem; border-radius:4px; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                                            Cancelar
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align:center; color:#607d8b; padding:1.5rem;">Nenhum paciente
+                                aguardando consulta ou reavaliação médica no momento.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="module-card" id="secao_prontuario_medico"
+            style="margin-bottom: 2rem; border-top: 4px solid #0277bd;">
+            <h3>Prontuário Clínico, Receituário, Prescrição e Atestado</h3>
+            <div id="resumo_triagem_box"
+                style="background:#f1f8fe; color:#01579b; padding:0.9rem; border-radius:6px; margin-bottom:1.2rem; font-size:0.9rem; line-height:1.5;">
+                Selecione um paciente na fila acima clicando em <strong>"Atender"</strong> para carregar os dados
+                clínicos.
+            </div>
+
+            <form action="{{ url_for('registrar_consulta_medica') }}" method="POST" class="form-grid">
+                <input type="hidden" id="agendamento_id" name="agendamento_id" required>
+                <input type="hidden" id="paciente_id" name="paciente_id" required>
+                <input type="hidden" id="triagem_id" name="triagem_id" required>
+
+                <div class="input-group">
+                    <label for="hipotese_diagnostica">Hipótese Diagnóstica / CID-10 *</label>
+                    <input type="text" id="hipotese_diagnostica" name="hipotese_diagnostica"
+                        placeholder="Ex: J06.9 - Infecção aguda das vias aéreas superiores" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="conduta_final">Desfecho / Encaminhamento *</label>
+                    <select id="conduta_final" name="conduta_final" required>
+                        <option value="Alta Ambulatorial">Alta Ambulatorial (Concluído)</option>
+                        <option value="Medicação / Procedimento na Enfermagem">Medicação / Procedimento na Enfermagem
+                        </option>
+                        <option value="Encaminhar para Exame Laboratorial">Encaminhar para Exame Laboratorial</option>
+                    </select>
+                </div>
+
+                <div class="input-group" style="grid-column: 1 / -1;">
+                    <label for="evolucao_clinica">Evolução Médica e Exame Físico *</label>
+                    <textarea id="evolucao_clinica" name="evolucao_clinica" rows="3"
+                        placeholder="Descreva o exame físico, avaliação clínica e conduta adotada..."
+                        style="width:100%; padding:0.75rem; border:1px solid #cfd8dc; border-radius:6px; font-family:inherit; font-size:0.95rem;"
+                        required></textarea>
+                </div>
+
+                <div class="input-group" style="grid-column: 1 / -1;">
+                    <label for="receituario_domiciliar">Receituário Médico (Uso Domiciliar - Para Impressão do
+                        Paciente)</label>
+                    <textarea id="receituario_domiciliar" name="receituario_domiciliar" rows="4"
+                        placeholder="Ex:&#10;1) Dipirona Sódica 500mg — Tomar 1 comprimido VO de 6/6h se dor ou febre por 3 dias."
+                        style="width:100%; padding:0.75rem; border:1px solid #cfd8dc; border-radius:6px; font-family:inherit; font-size:0.95rem;"></textarea>
+                </div>
+
+                <div class="input-group" style="grid-column: 1 / -1;">
+                    <label for="prescricao_enfermagem">Prescrição Interna / Ordem para Equipe de Enfermagem (Medicação
+                        ou Procedimento na Clínica)</label>
+                    <textarea id="prescricao_enfermagem" name="prescricao_enfermagem" rows="3"
+                        placeholder="Ex:&#10;- Administrar Dipirona 1g (2ml) EV diluída em 10ml de SF 0,9% agora."
+                        style="width:100%; padding:0.75rem; border:1px solid #cfd8dc; border-radius:6px; font-family:inherit; font-size:0.95rem;"></textarea>
+                </div>
+
+                <div class="input-group">
+                    <label for="atestado_dias">Emitir Atestado Médico (Dias de Afastamento)</label>
+                    <input type="number" id="atestado_dias" name="atestado_dias" min="0" max="60"
+                        placeholder="Deixe vazio ou 0 se não precisar">
+                </div>
+
+                <div class="input-group">
+                    <label for="atestado_observacoes">Complemento do Atestado (Opcional)</label>
+                    <input type="text" id="atestado_observacoes" name="atestado_observacoes"
+                        placeholder="Ex: Repouso domiciliar absoluto / Autorizo inclusão do CID">
+                </div>
+
+                <div class="input-group" style="display:flex; align-items:flex-end;">
+                    <button type="submit" id="btn_finalizar_consulta" class="btn-entrar" disabled
+                        style="opacity:0.5;">Salvar Prontuário e Liberar Documentos</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="module-card">
+            <h3>Consultas Finalizadas e Impressão de Documentos ({{ historico|length }})</h3>
+            <div style="overflow-x:auto; margin-top:0.8rem;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Prontuário</th>
+                            <th>Paciente</th>
+                            <th>Diagnóstico</th>
+                            <th>Conduta / Status</th>
+                            <th>Médico</th>
+                            <th style="text-align:center;">Impressão</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in historico %}
+                        <tr>
+                            <td><strong style="color:#01579b;">{{ c['prontuario'] }}</strong></td>
+                            <td><strong>{{ c['paciente_nome'] }}</strong></td>
+                            <td>{{ c['hipotese_diagnostica'] }}</td>
+                            <td><span
+                                    style="background:#e8f5e9; color:#1b5e20; padding:0.2rem 0.55rem; border-radius:12px; font-weight:700; font-size:0.8rem;">{{
+                                    c['status_atual'] }}</span></td>
+                            <td>{{ c['medico_responsavel'] }}</td>
+                            <td style="text-align:center;">
+                                <div style="display:flex; gap:0.4rem; justify-content:center; flex-wrap:wrap;">
+                                    {% if c['receituario_domiciliar'] %}
+                                    <a href="{{ url_for('imprimir_documento_medico', consulta_id=c['id'], tipo_doc='receituario') }}"
+                                        target="_blank"
+                                        style="background-color:#0277bd; color:#ffffff; text-decoration:none; padding:0.4rem 0.65rem; border-radius:4px; font-size:0.78rem; font-weight:600;">
+                                        Receituário
+                                    </a>
+                                    {% endif %}
+                                    {% if c['prescricao_enfermagem'] %}
+                                    <a href="{{ url_for('imprimir_documento_medico', consulta_id=c['id'], tipo_doc='prescricao') }}"
+                                        target="_blank"
+                                        style="background-color:#00838f; color:#ffffff; text-decoration:none; padding:0.4rem 0.65rem; border-radius:4px; font-size:0.78rem; font-weight:600;">
+                                        Prescrição Enfermagem
+                                    </a>
+                                    {% endif %}
+                                    {% if c['atestado_dias'] and c['atestado_dias'] > 0 %}
+                                    {% if c['receituario_domiciliar'] and c['atestado_dias'] and c['atestado_dias'] > 0
+                                    %}
+                                    <a href="{{ url_for('imprimir_documento_medico', consulta_id=c['id'], tipo_doc='todos') }}"
+                                        target="_blank"
+                                        style="background-color:#4527a0; color:#ffffff; text-decoration:none; padding:0.4rem 0.65rem; border-radius:4px; font-size:0.78rem; font-weight:600;">
+                                        Receita + Atestado
+                                    </a>
+                                    {% endif %}
+                                    <a href="{{ url_for('imprimir_documento_medico', consulta_id=c['id'], tipo_doc='atestado') }}"
+                                        target="_blank"
+                                        style="background-color:#2e7d32; color:#ffffff; text-decoration:none; padding:0.4rem 0.65rem; border-radius:4px; font-size:0.78rem; font-weight:600;">
+                                        Atestado ({{ c['atestado_dias'] }}d)
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align:center; color:#607d8b; padding:1.5rem;">Nenhuma consulta
+                                médica registrada ainda.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function chamarPacienteMedico(btn) {
+            const d = btn.dataset;
+
+            document.getElementById('agendamento_id').value = d.agendamento;
+            document.getElementById('paciente_id').value = d.paciente;
+            document.getElementById('triagem_id').value = d.triagem;
+
+            const box = document.getElementById('resumo_triagem_box');
+            box.style.background = '#e8f5e9';
+            box.style.color = '#1b5e20';
+
+            let htmlResumo = `
+                <div style="font-size:1rem; margin-bottom:0.4rem;">
+                    <strong>Paciente:</strong> ${d.nome} (${d.idade} anos) | <strong>Prontuário:</strong> ${d.prontuario} | <strong>Risco:</strong> ${d.risco}
+                </div>
+                <div>
+                    <strong>Sinais Vitais:</strong> PA ${d.pa} mmHg | Temp: ${d.temp}°C | FC: ${d.fc} bpm | SpO₂: ${d.spo2}% | Peso: ${d.peso} kg | Altura: ${d.altura} cm
+                </div>
+                <div style="margin-top:0.3rem;">
+                    <strong>Medicações em Uso Contínuo:</strong> ${d.medicacoes}
+                </div>
+                <div style="margin-top:0.3rem;">
+                    <strong>Queixa Principal:</strong> ${d.queixa}
+                </div>
+            `;
+
+            if (d.relato) {
+                htmlResumo += `<div style="margin-top:0.3rem;"><strong>Relato Clínico (Triagem):</strong> ${d.relato}</div>`;
+            }
+
+            if (d.statusfila === 'Reavaliar') {
+                box.style.background = '#fff3e0';
+                box.style.color = '#bf360c';
+                htmlResumo = `
+                    <div style="background:#ffe0b2; padding:0.65rem 0.85rem; border-radius:4px; margin-bottom:0.6rem; font-weight:700; white-space:pre-line;">
+                        ALERTA DE REAVALIAÇÃO: Medicação administrada pela Enfermagem às ${d.horaenf}
+                        ${d.obsenf}
+                    </div>
+                ` + htmlResumo;
+                if (d.diaganterior) {
+                    document.getElementById('hipotese_diagnostica').value = d.diaganterior;
+                }
+                if (d.evolucaoanterior) {
+                    document.getElementById('evolucao_clinica').value = d.evolucaoanterior + '\n[REAVALIAÇÃO PÓS-MEDICAÇÃO]: ';
+                }
+            }
+
+
+            box.innerHTML = htmlResumo;
+
+            const botaoSalvar = document.getElementById('btn_finalizar_consulta');
+            botaoSalvar.disabled = false;
+            botaoSalvar.style.opacity = '1';
+
+            document.getElementById('secao_prontuario_medico').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pacientes - Clínica Ambulatorial</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-body">
+    <header class="topbar">
+        <div class="topbar-brand">
+            <h1>Clínica Ambulatorial</h1>
+            <span class="badge-setor">{{ perfil|upper }}</span>
+        </div>
+        <div class="topbar-user">
+            <a href="{{ url_for('painel') }}" class="btn-sair">Voltar ao Painel</a>
+            <a href="{{ url_for('logout') }}" class="btn-sair">Sair</a>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <h2>Cadastro e Indicadores de Pacientes</h2>
+        <p class="dashboard-subtitle">Visão demográfica da base de pacientes e pesquisa por nome, CPF, prontuário, cidade ou faixa etária.</p>
+
+        {% with mensagens = get_flashed_messages() %}
+          {% if mensagens %}
+            <div style="background:#e3f2fd; color:#01579b; padding:0.85rem; border-radius:6px; margin-bottom:1.2rem; font-weight:600;">
+              {{ mensagens }}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <section style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; margin-bottom:1.8rem;">
+            <div class="module-card" style="border-left:4px solid #0277bd; padding:1.1rem;">
+                <span style="font-size:0.8rem; color:#607d8b; font-weight:700; text-transform:uppercase;">Total Cadastrado</span>
+                <div style="font-size:1.8rem; font-weight:800; color:#01579b; margin-top:0.3rem;">{{ total_cadastrados }}</div>
+                <span style="font-size:0.8rem; color:#78909c;">pacientes ativos no banco</span>
+            </div>
+
+            <div class="module-card" style="border-left:4px solid #00838f; padding:1.1rem;">
+                <span style="font-size:0.8rem; color:#607d8b; font-weight:700; text-transform:uppercase;">Idade Média</span>
+                <div style="font-size:1.8rem; font-weight:800; color:#006064; margin-top:0.3rem;">{{ idade_media }} anos</div>
+                <span style="font-size:0.8rem; color:#78909c;">média geral da clínica</span>
+            </div>
+
+            <div class="module-card" style="border-left:4px solid #2e7d32; padding:1.1rem;">
+                <span style="font-size:0.8rem; color:#607d8b; font-weight:700; text-transform:uppercase;">Maior Idade</span>
+                <div style="font-size:1.8rem; font-weight:800; color:#1b5e20; margin-top:0.3rem;">{{ idade_maxima }} anos</div>
+                <span style="font-size:0.8rem; color:#78909c;">paciente mais velho</span>
+            </div>
+
+            <div class="module-card" style="border-left:4px solid #ef6c00; padding:1.1rem;">
+                <span style="font-size:0.8rem; color:#607d8b; font-weight:700; text-transform:uppercase;">Menor Idade</span>
+                <div style="font-size:1.8rem; font-weight:800; color:#e65100; margin-top:0.3rem;">{{ idade_minima }} anos</div>
+                <span style="font-size:0.8rem; color:#78909c;">paciente mais novo</span>
+            </div>
+        </section>
+
+        <section class="module-card" style="margin-bottom: 2rem;">
+            <h3>Novo Paciente</h3>
+            <form action="{{ url_for('novo_paciente') }}" method="POST" class="form-grid">
+                <div class="input-group">
+                    <label for="nome">Nome Completo *</label>
+                    <input type="text" id="nome" name="nome" required>
+                </div>
+                <div class="input-group">
+                    <label for="cpf">CPF *</label>
+                    <input type="text" id="cpf" name="cpf" placeholder="000.000.000-00" maxlength="14" required>
+                </div>
+                <div class="input-group">
+                    <label for="data_nascimento">Data de Nascimento *</label>
+                    <input type="date" id="data_nascimento" name="data_nascimento" required>
+                </div>
+                <div class="input-group">
+                    <label for="prontuario">Nº Prontuário (Ano + Dia + 6 díg. CPF)</label>
+                    <input type="text" id="prontuario" name="prontuario" placeholder="Preencha CPF e Nascimento" readonly style="background-color:#f1f8fe; color:#01579b; font-weight:700;">
+                </div>
+                <div class="input-group">
+                    <label for="telefone">Telefone / WhatsApp</label>
+                    <input type="text" id="telefone" name="telefone" placeholder="(31) 99999-9999">
+                </div>
+                <div class="input-group">
+                    <label for="endereco">Endereço (Rua, Nº - Bairro, Cidade)</label>
+                    <input type="text" id="endereco" name="endereco" placeholder="Ex: Av. Amazonas, 500 - Centro, Betim - MG">
+                </div>
+                <div class="input-group">
+                    <label for="convenio">Convênio</label>
+                    <select id="convenio" name="convenio">
+                        <option value="Particular">Particular</option>
+                        <option value="SUS">SUS</option>
+                        <option value="Unimed">Unimed</option>
+                        <option value="Bradesco Saúde">Bradesco Saúde</option>
+                        <option value="SulAmérica">SulAmérica</option>
+                        <option value="Amil">Amil</option>
+                    </select>
+                </div>
+                <div class="input-group" style="display:flex; align-items:flex-end;">
+                    <button type="submit" class="btn-entrar">Cadastrar Paciente</button>
+                </div>
+            </form>
+        </section>
+          <section class="module-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+                <h3>Pacientes Cadastrados ({{ pacientes|length }} exibidos)</h3>
+                <form action="{{ url_for('pacientes') }}" method="GET" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                    <input type="text" name="busca" value="{{ busca }}" placeholder="Nome, CPF, Prontuário ou Cidade..." style="padding:0.5rem; border:1px solid #cfd8dc; border-radius:6px; min-width:220px;">
+                    <select name="ordem" onchange="this.form.submit()" style="padding:0.5rem; border:1px solid #cfd8dc; border-radius:6px; background:#ffffff; color:#263238; font-weight:600;">
+                        <option value="recentes" {% if ordem == 'recentes' %}selected{% endif %}>Ordem: Cadastro Recente</option>
+                        <option value="mais_velho" {% if ordem == 'mais_velho' %}selected{% endif %}>Idade: Mais Velho → Mais Novo</option>
+                        <option value="mais_novo" {% if ordem == 'mais_novo' %}selected{% endif %}>Idade: Mais Novo → Mais Velho</option>
+                    </select>
+                    <button type="submit" class="btn-modulo" style="border:none; cursor:pointer;">Filtrar</button>
+                    {% if busca or ordem != 'recentes' %}
+                    <a href="{{ url_for('pacientes') }}" style="padding:0.5rem 0.8rem; background:#eceff1; color:#455a64; text-decoration:none; border-radius:6px; font-size:0.85rem; font-weight:600; display:flex; align-items:center;">Limpar</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Prontuário</th>
+                            <th>Nome</th>
+                            <th>Idade</th>
+                            <th>Nascimento</th>
+                            <th>CPF</th>
+                            <th>Telefone</th>
+                            <th>Endereço</th>
+                            <th>Convênio</th>
+                            {% if perfil == 'administrador' %}
+                            <th style="text-align:center;">Ações (Admin)</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in pacientes %}
+                        <tr>
+                            <td><strong style="color:#01579b;">{{ p['prontuario'] }}</strong></td>
+                            <td><strong>{{ p['nome'] }}</strong></td>
+                            <td><span style="background:#e1f5fe; color:#01579b; padding:0.2rem 0.55rem; border-radius:12px; font-weight:700; font-size:0.82rem;">{{ p['idade'] }} anos</span></td>
+                            <td>{{ p['data_nascimento'] }}</td>
+                            <td>{{ p['cpf'] }}</td>
+                            <td>{{ p['telefone'] or '-' }}</td>
+                            <td>{{ p['endereco'] or '-' }}</td>
+                            <td>{{ p['convenio'] }}</td>
+                            {% if perfil == 'administrador' %}
+                            <td style="text-align:center;">
+                                <form action="{{ url_for('excluir_paciente', paciente_id=p['id']) }}" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro de {{ p['nome'] }} (Prontuário: {{ p['prontuario'] }})?');">
+                                    <button type="submit" style="background-color:#c62828; color:#ffffff; border:none; padding:0.4rem 0.75rem; border-radius:4px; font-size:0.8rem; font-weight:600; cursor:pointer;">
+                                        Excluir
+                                    </button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="{{ 9 if perfil == 'administrador' else 8 }}" style="text-align:center; color:#607d8b; padding:1.5rem;">Nenhum paciente encontrado para este filtro.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const inputCpf = document.getElementById('cpf');
+        const inputData = document.getElementById('data_nascimento');
+        const inputProntuario = document.getElementById('prontuario');
+
+        function atualizarProntuario() {
+            const digitosCpf = inputCpf.value.replace(/\D/g, '').slice(0, 6);
+            const dataValor = inputData.value;
+
+            if (dataValor && dataValor.includes('-') && digitosCpf.length === 6) {
+                const partes = dataValor.split('-');
+                const ano = partes[0];
+                const dia = partes[2];
+                inputProntuario.value = `${ano}${dia}${digitosCpf}`;
+            } else {
+                inputProntuario.value = '';
+            }
+        }
+
+        inputCpf.addEventListener('input', function () {
+            let digitos = inputCpf.value.replace(/\D/g, '').slice(0, 11);
+
+            let formatado = digitos;
+            if (digitos.length > 9) {
+                formatado = digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+            } else if (digitos.length > 6) {
+                formatado = digitos.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+            } else if (digitos.length > 3) {
+                formatado = digitos.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+            }
+            inputCpf.value = formatado;
+            atualizarProntuario();
+        });
+
+        inputData.addEventListener('change', atualizarProntuario);
+    </script>
+</body>
+</html>

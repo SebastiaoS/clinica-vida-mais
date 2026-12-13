@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios Gerenciais - Clínica Vida+</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .kpi-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 1rem; border-left: 4px solid #0277bd; }
+        .kpi-card span { font-size: 0.8rem; color: #546e7a; font-weight: 600; display: block; }
+        .kpi-card strong { font-size: 1.6rem; color: #01579b; }
+        @media print {
+            .topbar, .no-print { display: none !important; }
+            body { background: #fff; }
+            .dashboard-container { max-width: 100%; padding: 0; }
+        }
+    </style>
+</head>
+<body class="dashboard-body">
+    <header class="topbar">
+        <div class="topbar-brand">
+            <h1>Clínica Vida+</h1>
+            <span class="badge-setor">{{ perfil|upper }}</span>
+        </div>
+        <div class="topbar-user">
+            <a href="{{ url_for('painel') }}" class="btn-sair">Voltar ao Painel</a>
+            <a href="{{ url_for('logout') }}" class="btn-sair">Sair</a>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:0.5rem;">
+            <div>
+                <h2>Relatórios Gerenciais de Atendimentos</h2>
+                <p class="dashboard-subtitle">Filtre por período (dia, semana, mês), médico responsável, paciente ou convênio.</p>
+            </div>
+            <div class="no-print" style="display:flex; gap:0.5rem;">
+                <button type="button" onclick="exportarCSV()" style="background:#2e7d32; color:#fff; border:none; padding:0.65rem 1rem; border-radius:6px; font-weight:600; cursor:pointer;">
+                    Exportar CSV (Excel)
+                </button>
+                <button type="button" onclick="window.print()" style="background:#0277bd; color:#fff; border:none; padding:0.65rem 1rem; border-radius:6px; font-weight:600; cursor:pointer;">
+                    Imprimir / Salvar PDF
+                </button>
+            </div>
+        </div>
+
+        <section class="module-card no-print" style="margin-bottom: 1.5rem; border-top: 4px solid #0277bd;">
+            <form action="{{ url_for('relatorios') }}" method="GET" class="form-grid">
+                <div class="input-group">
+                    <label for="periodo">Período</label>
+                    <select id="periodo" name="periodo">
+                        <option value="todos" {{ 'selected' if periodo == 'todos' else '' }}>Todo o Histórico</option>
+                        <option value="dia" {{ 'selected' if periodo == 'dia' else '' }}>Por Dia (Data exata)</option>
+                        <option value="semana" {{ 'selected' if periodo == 'semana' else '' }}>Por Semana (Últimos 7 dias)</option>
+                        <option value="mes" {{ 'selected' if periodo == 'mes' else '' }}>Por Mês (Mês/Ano da data)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="data_ref">Data de Referência</label>
+                    <input type="date" id="data_ref" name="data_ref" value="{{ data_ref }}">
+                </div>
+
+                <div class="input-group">
+                    <label for="medico">Médico Responsável</label>
+                    <select id="medico" name="medico">
+                        <option value="">Todos os Médicos</option>
+                        {% for m in lista_medicos %}
+                        <option value="{{ m }}" {{ 'selected' if filtro_medico == m else '' }}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="convenio">Convênio</label>
+                    <select id="convenio" name="convenio">
+                        <option value="">Todos os Convênios</option>
+                        {% for conv in lista_convenios %}
+                        <option value="{{ conv }}" {{ 'selected' if filtro_convenio == conv else '' }}>{{ conv }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="paciente">Paciente (Nome, Prontuário ou CPF)</label>
+                    <input type="text" id="paciente" name="paciente" value="{{ filtro_paciente }}" placeholder="Digite para filtrar...">
+                </div>
+
+                <div class="input-group" style="display:flex; align-items:flex-end; gap:0.5rem;">
+                    <button type="submit" class="btn-entrar">Filtrar Relatório</button>
+                    <a href="{{ url_for('relatorios') }}" style="background:#eceff1; color:#37474f; text-decoration:none; padding:0.75rem 1rem; border-radius:6px; font-weight:600; text-align:center;">Limpar</a>
+                </div>
+            </form>
+        </section>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <span>Total de Atendimentos</span>
+                <strong>{{ resumo['total'] }}</strong>
+            </div>
+            <div class="kpi-card" style="border-left-color:#2e7d32;">
+                <span>Concluídos (Alta)</span>
+                <strong style="color:#2e7d32;">{{ resumo['concluidos'] }}</strong>
+            </div>
+            <div class="kpi-card" style="border-left-color:#ef6c00;">
+                <span>Em Fluxo / Aguardando</span>
+                <strong style="color:#ef6c00;">{{ resumo['em_andamento'] }}</strong>
+            </div>
+            <div class="kpi-card" style="border-left-color:#c62828;">
+                <span>Cancelados</span>
+                <strong style="color:#c62828;">{{ resumo['cancelados'] }}</strong>
+            </div>
+        </div>
+
+        <section class="module-card">
+            <h3>Detalhamento dos Atendimentos ({{ registros|length }} registros)</h3>
+            <div style="overflow-x:auto; margin-top:0.8rem;">
+                <table class="data-table" id="tabela_relatorio">
+                    <thead>
+                        <tr>
+                            <th>Data / Hora</th>
+                            <th>Prontuário</th>
+                            <th>Paciente</th>
+                            <th>Convênio</th>
+                            <th>Especialidade / Exame</th>
+                            <th>Risco</th>
+                            <th>Médico / Diagnóstico</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in registros %}
+                        <tr>
+                            <td>{{ r['data_hora'] }}</td>
+                            <td><strong style="color:#01579b;">{{ r['prontuario'] }}</strong></td>
+                            <td>
+                                <strong>{{ r['paciente_nome'] }}</strong>
+                                <div style="font-size:0.76rem; color:#546e7a;">CPF: {{ r['cpf'] }}</div>
+                            </td>
+                            <td>{{ r['convenio'] }}</td>
+                            <td>{{ r['especialidade_exame'] }}</td>
+                            <td>{{ r['classificacao_risco'] or '-' }}</td>
+                            <td>
+                                <strong>{{ r['medico_responsavel'] or 'Aguardando' }}</strong>
+                                {% if r['hipotese_diagnostica'] %}
+                                <div style="font-size:0.76rem; color:#546e7a;">{{ r['hipotese_diagnostica'] }}</div>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ r['status'] }}</strong></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" style="text-align:center; color:#607d8b; padding:1.5rem;">Nenhum atendimento encontrado para os filtros selecionados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function exportarCSV() {
+            const tabela = document.getElementById('tabela_relatorio');
+            let csv = [];
+            for (let linha of tabela.rows) {
+                let cols = Array.from(linha.cells).map(c => '"' + c.innerText.replace(/\n/g, ' ').replace(/"/g, '""').trim() + '"');
+                csv.push(cols.join(';'));
+            }
+            const blob = new Blob(["\uFEFF" + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'relatorio_atendimentos_clinica.csv';
+            link.click();
+        }
+    </script>
+</body>
+</html>

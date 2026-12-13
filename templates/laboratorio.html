@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório e Análises Clínicas - Clínica Vida+</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-body">
+    <header class="topbar">
+        <div class="topbar-brand">
+            <h1>Clínica Vida+</h1>
+            <span class="badge-setor">{{ perfil|upper }}</span>
+        </div>
+        <div class="topbar-user">
+            <a href="{{ url_for('painel') }}" class="btn-sair">Voltar ao Painel</a>
+            <a href="{{ url_for('logout') }}" class="btn-sair">Sair</a>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <h2>Laboratório de Análises Clínicas</h2>
+        <p class="dashboard-subtitle">Recebimento de amostras coletadas pela enfermagem, processamento e liberação de laudos para o corpo médico.</p>
+
+        {% with mensagens = get_flashed_messages() %}
+        {% if mensagens %}
+        <div style="background:#e3f2fd; color:#01579b; padding:0.85rem; border-radius:6px; margin-bottom:1.2rem; font-weight:600;">
+            {{ mensagens[0] }}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <section class="module-card" style="margin-bottom: 2rem; border-top: 4px solid #6a1b9a;">
+            <h3>Amostras e Exames no Laboratório ({{ exames|length }})</h3>
+            <div style="overflow-x:auto; margin-top:0.8rem;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Prontuário</th>
+                            <th>Paciente</th>
+                            <th>Exame Solicitado</th>
+                            <th>Coleta (Enfermagem)</th>
+                            <th>Status Laboratório</th>
+                            <th style="text-align:center;">Fluxo / Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ex in exames %}
+                        <tr>
+                            <td><strong style="color:#01579b;">{{ ex['prontuario'] }}</strong></td>
+                            <td>
+                                <strong>{{ ex['paciente_nome'] }}</strong>
+                                <div style="font-size:0.78rem; color:#546e7a;">{{ ex['idade'] }} anos</div>
+                            </td>
+                            <td><strong>{{ ex['descricao_exame'] }}</strong></td>
+                            <td style="font-size:0.85rem;">Coletado às: <strong>{{ ex['horario_inicio'] or '--:--' }}</strong></td>
+                            <td>
+                                {% if ex['status_laboratorio'] == 'Resultado Entregue' %}
+                                    <span style="background:#e8f5e9; color:#2e7d32; border:1px solid #a5d6a7; padding:0.3rem 0.65rem; border-radius:12px; font-weight:700; font-size:0.8rem;">
+                                        ✔ Resultado Entregue
+                                    </span>
+                                {% elif ex['status_laboratorio'] == 'Executado' %}
+                                    <span style="background:#e3f2fd; color:#0277bd; border:1px solid #90caf9; padding:0.3rem 0.65rem; border-radius:12px; font-weight:700; font-size:0.8rem;">
+                                        ● Executado (Aguardando Laudo)
+                                    </span>
+                                {% elif ex['status_laboratorio'] == 'Recebido' %}
+                                    <span style="background:#fff8e1; color:#f57f17; border:1px solid #ffe082; padding:0.3rem 0.65rem; border-radius:12px; font-weight:700; font-size:0.8rem;">
+                                        ● Amostra Recebida
+                                    </span>
+                                {% else %}
+                                    <span style="background:#eceff1; color:#455a64; padding:0.3rem 0.65rem; border-radius:12px; font-weight:600; font-size:0.8rem;">
+                                        Aguardando Recebimento
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align:center;">
+                                <div style="display:flex; gap:0.4rem; justify-content:center; flex-wrap:wrap;">
+                                    {% if not ex['status_laboratorio'] %}
+                                    <form action="{{ url_for('atualizar_status_laboratorio') }}" method="POST">
+                                        <input type="hidden" name="exame_id" value="{{ ex['exame_id'] }}">
+                                        <input type="hidden" name="agendamento_id" value="{{ ex['agendamento_id'] }}">
+                                        <input type="hidden" name="etapa" value="Recebido">
+                                        <button type="submit" style="background:#f57f17; color:#fff; border:none; padding:0.45rem 0.75rem; border-radius:4px; font-weight:600; font-size:0.8rem; cursor:pointer;">
+                                            1. Marcar Recebido
+                                        </button>
+                                    </form>
+                                    {% endif %}
+
+                                    {% if ex['status_laboratorio'] == 'Recebido' %}
+                                    <form action="{{ url_for('atualizar_status_laboratorio') }}" method="POST">
+                                        <input type="hidden" name="exame_id" value="{{ ex['exame_id'] }}">
+                                        <input type="hidden" name="agendamento_id" value="{{ ex['agendamento_id'] }}">
+                                        <input type="hidden" name="etapa" value="Executado">
+                                        <button type="submit" style="background:#0277bd; color:#fff; border:none; padding:0.45rem 0.75rem; border-radius:4px; font-weight:600; font-size:0.8rem; cursor:pointer;">
+                                            2. Marcar Executado
+                                        </button>
+                                    </form>
+                                    {% endif %}
+
+                                    {% if ex['status_laboratorio'] in ['Recebido', 'Executado'] %}
+                                    <button type="button"
+                                        onclick="abrirFormularioLaudo('{{ ex['exame_id'] }}', '{{ ex['agendamento_id'] }}', '{{ ex['paciente_nome'] }}', '{{ ex['prontuario'] }}', '{{ ex['descricao_exame'] }}')"
+                                        style="background:#2e7d32; color:#fff; border:none; padding:0.45rem 0.75rem; border-radius:4px; font-weight:600; font-size:0.8rem; cursor:pointer;">
+                                        3. Entregar Resultado ao Médico
+                                    </button>
+                                    {% endif %}
+
+                                    {% if ex['status_laboratorio'] == 'Resultado Entregue' %}
+                                    <span style="color:#2e7d32; font-size:0.8rem; font-weight:600;">Encaminhado ao Médico</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align:center; color:#607d8b; padding:1.5rem;">Nenhuma amostra enviada pela enfermagem até o momento.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="module-card" id="secao_laudo_laboratorio" style="margin-bottom: 2rem; border-top: 4px solid #2e7d32;">
+            <h3>Emissão de Laudo / Resultado (Exclusivo para o Médico)</h3>
+            <div id="info_exame_laudo" style="background:#f1f8fe; color:#01579b; padding:0.85rem; border-radius:6px; margin-bottom:1.2rem; font-size:0.92rem;">
+                Clique em <strong>"3. Entregar Resultado ao Médico"</strong> na tabela acima para digitar e enviar o laudo.
+            </div>
+
+            <form action="{{ url_for('entregar_resultado_laboratorio') }}" method="POST" class="form-grid">
+                <input type="hidden" id="lab_exame_id" name="exame_id" required>
+                <input type="hidden" id="lab_agendamento_id" name="agendamento_id" required>
+
+                <div class="input-group" style="grid-column: 1 / -1;">
+                    <label for="laudo_resultado">Resultado / Relatório Técnico do Exame *</label>
+                    <textarea id="laudo_resultado" name="laudo_resultado" rows="5"
+                        placeholder="Digite os valores de referência, achados laboratoriais e conclusões técnicas. Este relatório será visualizado apenas pelo médico."
+                        style="width:100%; padding:0.75rem; border:1px solid #cfd8dc; border-radius:6px; font-family:inherit; font-size:0.95rem;" required></textarea>
+                </div>
+
+                <div class="input-group">
+                    <button type="submit" id="btn_enviar_laudo" class="btn-entrar" disabled style="opacity:0.5;">
+                        Confirmar Entrega de Resultado ao Médico
+                    </button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        function abrirFormularioLaudo(exameId, agendamentoId, nome, prontuario, descricao) {
+            document.getElementById('lab_exame_id').value = exameId;
+            document.getElementById('lab_agendamento_id').value = agendamentoId;
+            document.getElementById('info_exame_laudo').innerHTML =
+                `Preparando laudo de <strong>${descricao}</strong> | Paciente: <strong>${nome}</strong> (Prontuário: <strong>${prontuario}</strong>)`;
+
+            const btn = document.getElementById('btn_enviar_laudo');
+            btn.disabled = false;
+            btn.style.opacity = '1';
+
+            document.getElementById('secao_laudo_laboratorio').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+
+</html>

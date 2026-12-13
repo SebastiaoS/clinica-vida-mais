@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel - Clínica Vida+</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-body">
+    <header class="topbar">
+        <div class="topbar-brand">
+            <h1>Clínica Vida+</h1>
+            <span class="badge-setor">{{ perfil|upper }}</span>
+        </div>
+        <div class="topbar-user">
+            <span>Olá, <strong>{{ usuario_nome }}</strong></span>
+            <a href="{{ url_for('logout') }}" class="btn-sair">Sair</a>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <h2>Módulos Disponíveis</h2>
+        <p class="dashboard-subtitle">Selecione uma opção abaixo para iniciar o atendimento.</p>
+
+        {% with mensagens = get_flashed_messages() %}
+          {% if mensagens %}
+            <div style="background:#ffebee; color:#c62828; padding:0.85rem; border-radius:6px; margin-bottom:1.2rem; font-weight:600;">
+              {{ mensagens[0] }}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <section class="cards-grid">
+            {% if perfil in ['recepcao', 'administrador'] %}
+            <div class="module-card">
+                <h3>Cadastro de Pacientes</h3>
+                <p>Registrar novos pacientes, atualizar dados cadastrais e consultar prontuários.</p>
+                <a href="{{ url_for('pacientes') }}" class="btn-modulo">Acessar</a>
+            </div>
+
+            <div class="module-card">
+                <h3>Agenda e Check-in</h3>
+                <p>Agendar consultas e exames, confirmar chegada e encaminhar para triagem.</p>
+                <a href="{{ url_for('agenda') }}" class="btn-modulo">Acessar</a>
+            </div>
+            {% endif %}
+
+            {% if perfil in ['enfermagem', 'administrador'] %}
+            <div class="module-card">
+                <h3>Triagem e Sinais Vitais</h3>
+                <p>Registrar pressão arterial, temperatura, peso, altura e classificação de risco.</p>
+                <a href="{{ url_for('triagem') }}" class="btn-modulo">Acessar</a>
+            </div>
+            {% endif %}
+
+            {% if perfil in ['medicos', 'administrador'] %}
+            <div class="module-card">
+                <h3>Atendimento Médico</h3>
+                <p>Visualizar fila de pacientes triados, registrar evolução, prescrição e solicitar exames.</p>
+               <a href="{{ url_for('medico') }}" class="btn-modulo">Acessar</a>
+            </div>
+            {% endif %}
+
+            {% if perfil in ['laboratorio', 'administrador'] %}
+            <div class="module-card">
+                <h3>Coleta e Laudos de Exames</h3>
+                <p>Gerenciar pedidos de exames, confirmar coleta e liberar resultados no sistema.</p>
+                  <a href="{{ url_for('laboratorio') }}" class="btn-modulo">Acessar</a>
+            </div>
+            {% endif %}
+
+              {% if perfil == 'administrador' %}
+            <div class="module-card admin-card">
+                <h3>Gestão de Acessos (25 Vagas)</h3>
+                <p>Gerenciar nomes, logins e senhas das equipes de recepção, enfermagem, médicos e laboratório.</p>
+                <a href="{{ url_for('gestao_acessos') }}" class="btn-modulo">Acessar</a>
+            </div>
+            {% endif %}
+            
+             {% if perfil == 'administrador' %}
+            <div class="module-card">
+                <h3>Relatórios Gerenciais</h3>
+                <p>Consultar atendimentos por dia, semana, mês, médico, paciente ou convênio e exportar em Excel/PDF.</p>
+                <a href="{{ url_for('relatorios') }}" class="btn-modulo">Acessar</a>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

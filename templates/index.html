@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso ao Sistema - Clínica Ambulatorial</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="login-container">
+        <header class="login-header">
+            <h1>Clínica Vida+</h1>
+            <p>Gestão de Atendimento e Exames</p>
+        </header>
+
+        {% with mensagens = get_flashed_messages() %}
+          {% if mensagens %}
+            <div style="background:#ffebee; color:#c62828; padding:0.75rem; border-radius:6px; margin-bottom:1rem; font-size:0.9rem; text-align:center;">
+              {{ mensagens[0] }}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <form action="/login" method="POST" class="login-form">
+            <div class="input-group">
+                <label for="usuario">Usuário</label>
+                <input type="text" id="usuario" name="usuario" placeholder="Ex: admin, recepcao1, medico1" required>
+            </div>
+
+            <div class="input-group">
+                <label for="senha">Senha</label>
+                <div class="password-wrapper">
+                    <input type="password" id="senha" name="senha" placeholder="Digite sua senha" required>
+                    <button type="button" id="toggleSenha" class="toggle-password">Mostrar</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-entrar">Entrar no Sistema</button>
+        </form>
+    </main>
+
+    <script>
+        const inputSenha = document.getElementById('senha');
+        const btnToggle = document.getElementById('toggleSenha');
+
+        btnToggle.addEventListener('click', function () {
+            const estaOculta = inputSenha.type === 'password';
+            inputSenha.type = estaOculta ? 'text' : 'password';
+            btnToggle.textContent = estaOculta ? 'Ocultar' : 'Mostrar';
+        });
+    </script>
+</body>
+</html>
+

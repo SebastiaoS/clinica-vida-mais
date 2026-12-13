@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Ficha de Atendimento #{{ reg['id'] }} - Clínica Vida+</title>
+    <style>
+        body { font-family: Arial, sans-serif; color: #1e293b; margin: 2rem; }
+        .ficha { max-width: 750px; margin: 0 auto; border: 2px solid #01579b; border-radius: 8px; padding: 1.8rem; }
+        .cabecalho { display: flex; justify-content: space-between; border-bottom: 2px solid #01579b; padding-bottom: 1rem; margin-bottom: 1.2rem; }
+        .titulo { font-size: 1.4rem; font-weight: bold; color: #01579b; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1.2rem; }
+        .box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 0.7rem; border-radius: 6px; }
+        .label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; font-weight: bold; }
+        .valor { font-size: 1rem; font-weight: bold; margin-top: 0.2rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; }
+        th, td { border: 1px solid #cbd5e1; padding: 0.6rem; text-align: left; font-size: 0.9rem; }
+        th { background: #e3f2fd; color: #01579b; }
+        .assinatura { margin-top: 2.5rem; display: flex; justify-content: space-between; text-align: center; }
+        .linha-ass { width: 45%; border-top: 1px solid #334155; padding-top: 0.4rem; font-size: 0.85rem; }
+        @media print {
+            .no-print { display: none; }
+            body { margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print" style="max-width:750px; margin:0 auto 1rem auto; display:flex; justify-content:space-between;">
+        <button onclick="window.print()" style="background:#01579b; color:#fff; border:none; padding:0.6rem 1.2rem; border-radius:6px; font-weight:bold; cursor:pointer;">Imprimir Ficha / Salvar PDF</button>
+        <button onclick="window.close()" style="background:#e2e8f0; color:#334155; border:none; padding:0.6rem 1.2rem; border-radius:6px; font-weight:bold; cursor:pointer;">Fechar Aba</button>
+    </div>
+
+    <div class="ficha">
+        <div class="cabecalho">
+            <div>
+                <div class="titulo">CLÍNICA VIDA+ — GUIA DE ATENDIMENTO</div>
+                <div style="font-size:0.85rem; color:#475569;">Registro Administrativo e Triagem Lógica</div>
+            </div>
+            <div style="text-align:right;">
+                <div class="label">Prontuário LGPD</div>
+                <div class="valor" style="color:#01579b; font-size:1.15rem;">{{ reg['prontuario'] }}</div>
+            </div>
+        </div>
+
+          <div class="grid">
+            <div class="box">
+                <div class="label">Paciente</div>
+                <div class="valor">{{ reg['paciente_nome'] }}</div>
+            </div>
+            <div class="box">
+                <div class="label">CPF / Convênio</div>
+                <div class="valor">{{ reg['cpf'] }} — {{ reg['convenio'] }}</div>
+            </div>
+            <div class="box">
+                <div class="label">Modalidade / Especialidade</div>
+                <div class="valor">{{ reg['tipo_atendimento'] }} — {{ reg['especialidade_exame'] }}</div>
+            </div>
+            <div class="box">
+                <div class="label">Data / Hora e Status</div>
+                <div class="valor">{{ reg['data_hora'].replace('T', ' ') }} ({{ reg['status'] }})</div>
+            </div>
+        </div>
+
+        <div class="box" style="margin-bottom:1.2rem;">
+            <div class="label">Endereço Cadastrado</div>
+            <div style="font-size:0.92rem; margin-top:0.2rem;">{{ reg['endereco'] or 'Não informado' }}</div>
+        </div>
+
+        <h4 style="margin-bottom:0.4rem; color:#01579b;">Condicionantes Lógicas Registradas no Atendimento</h4>
+        <table>
+            <thead>
+                <tr>
+                    <th>Proposição</th>
+                    <th>Descrição da Regra</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>A</strong></td>
+                    <td>Paciente possui agendamento marcado</td>
+                    <td><strong>{{ 'VERDADEIRO (V)' if reg['cond_a_agendado'] else 'FALSO (F)' }}</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>B</strong></td>
+                    <td>Documentos em dia (RG/CPF válidos)</td>
+                    <td><strong>{{ 'VERDADEIRO (V)' if reg['cond_b_documentos'] else 'FALSO (F)' }}</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>C</strong></td>
+                    <td>Médico disponível no horário</td>
+                    <td><strong>{{ 'VERDADEIRO (V)' if reg['cond_c_medico'] else 'FALSO (F)' }}</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>D</strong></td>
+                    <td>Pagamentos anteriores em dia</td>
+                    <td><strong>{{ 'VERDADEIRO (V)' if reg['cond_d_pagamentos'] else 'FALSO (F)' }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="box" style="margin-top:1rem; background:#e8f5e9; border-color:#a5d6a7;">
+            <div class="label">Parecer Lógico Gravado no Sistema</div>
+            <div class="valor" style="color:#1b5e20; font-size:0.95rem;">{{ reg['parecer_logico'] }}</div>
+        </div>
+
+        <div class="assinatura">
+            <div class="linha-ass">Recepção: {{ emissao_por }}</div>
+            <div class="linha-ass">Assinatura do Paciente / Responsável</div>
+        </div>
+    </div>
+</body>
+</html>

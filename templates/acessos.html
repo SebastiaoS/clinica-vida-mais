@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Acessos - Clínica Vida+</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-body">
+    <header class="topbar">
+        <div class="topbar-brand">
+            <h1>Clínica Vida+</h1>
+            <span class="badge-setor">{{ perfil|upper }}</span>
+        </div>
+        <div class="topbar-user">
+            <a href="{{ url_for('painel') }}" class="btn-sair">Voltar ao Painel</a>
+            <a href="{{ url_for('logout') }}" class="btn-sair">Sair</a>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <h2>Gestão de Acessos e Equipes (25 Vagas)</h2>
+        <p class="dashboard-subtitle">Controle de vagas por setor, cadastro de colaboradores e consulta/redefinição de
+            senhas.</p>
+
+        {% with mensagens = get_flashed_messages() %}
+        {% if mensagens %}
+        <div
+            style="background:#e3f2fd; color:#01579b; padding:0.85rem; border-radius:6px; margin-bottom:1.2rem; font-weight:600;">
+            {{ mensagens[0] }}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <section class="module-card" style="margin-bottom: 2rem; border-top: 4px solid #0277bd;">
+            <h3>Ocupação de Vagas por Setor</h3>
+            <div
+                style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:0.8rem; margin-top:0.8rem;">
+                {% for v in resumo_vagas %}
+                <div
+                    style="background:#f8fafc; border:1px solid #cfd8dc; border-radius:6px; padding:0.85rem; text-align:center;">
+                    <div style="font-size:0.82rem; font-weight:700; color:#546e7a; text-transform:uppercase;">{{
+                        v['nome'] }}</div>
+                    <div
+                        style="font-size:1.35rem; font-weight:800; color:{% if v['usados'] >= v['limite_usuarios'] %}#c62828{% else %}#0277bd{% endif %}; margin-top:0.25rem;">
+                        {{ v['usados'] }} / {{ v['limite_usuarios'] }}
+                    </div>
+                    <div style="font-size:0.75rem; color:#607d8b;">vagas ocupadas</div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="module-card" style="margin-bottom: 2rem; border-top: 4px solid #2e7d32;">
+            <h3>Cadastrar Novo Colaborador</h3>
+            <form action="{{ url_for('criar_usuario_acesso') }}" method="POST" class="form-grid"
+                style="margin-top:0.8rem;">
+                <div class="input-group">
+                    <label for="nome">Nome Completo do Profissional *</label>
+                    <input type="text" id="nome" name="nome" placeholder="Ex: Dra. Mariana Costa" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="perfil_id">Setor / Perfil de Acesso *</label>
+                    <select id="perfil_id" name="perfil_id" required>
+                        <option value="">Selecione o setor...</option>
+                        {% for v in resumo_vagas %}
+                        <option value="{{ v['id'] }}" {% if v['usados']>= v['limite_usuarios'] %}disabled{% endif %}>
+                            {{ v['nome']|upper }} ({{ v['usados'] }}/{{ v['limite_usuarios'] }} vagas)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="login">Login de Acesso *</label>
+                    <input type="text" id="login" name="login" placeholder="Ex: mariana.med" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="senha">Senha Inicial *</label>
+                    <input type="text" id="senha" name="senha" placeholder="Mínimo 4 caracteres" required>
+                </div>
+
+                <div class="input-group" style="display:flex; align-items:flex-end;">
+                    <button type="submit" class="btn-entrar">Cadastrar Usuário</button>
+                </div>
+            </form>
+        </section>
+        <section class="module-card">
+            <h3>Colaboradores Cadastrados ({{ usuarios|length }})</h3>
+            <div style="overflow-x:auto; margin-top:0.8rem;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Nome do Profissional</th>
+                            <th>Login</th>
+                            <th>Senha Atual</th>
+                            <th>Setor / Perfil</th>
+                            <th>Status</th>
+                            <th>Alterar Senha</th>
+                            <th style="text-align:center;">Acesso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in usuarios %}
+                        <tr>
+                            <td><strong>{{ u['nome'] }}</strong></td>
+                            <td><code>{{ u['login'] }}</code></td>
+
+                            <td>
+                                <span
+                                    style="background:#fff8e1; color:#e65100; border:1px solid #ffe082; padding:0.25rem 0.55rem; border-radius:4px; font-family:monospace; font-weight:700; font-size:0.85rem; white-space:nowrap;">
+                                    {{ u['senha_visivel'] or 'Não definida' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span
+                                    style="background:#e3f2fd; color:#01579b; padding:0.25rem 0.6rem; border-radius:6px; font-weight:700; font-size:0.78rem;">{{
+                                    u['perfil_nome']|upper }}</span>
+                            </td>
+                            <td>
+                                {% if u['ativo'] == 1 %}
+                                <span
+                                    style="background:#e8f5e9; color:#2e7d32; padding:0.25rem 0.6rem; border-radius:12px; font-weight:700; font-size:0.78rem;">Ativo</span>
+                                {% else %}
+                                <span
+                                    style="background:#ffebee; color:#c62828; padding:0.25rem 0.6rem; border-radius:12px; font-weight:700; font-size:0.78rem;">Inativo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="{{ url_for('redefinir_senha_usuario') }}" method="POST"
+                                    style="display:flex; gap:0.35rem; align-items:center;">
+                                    <input type="hidden" name="usuario_id" value="{{ u['id'] }}">
+                                    <input type="text" name="nova_senha" placeholder="Nova senha" required minlength="4"
+                                        style="padding:0.35rem 0.5rem; border:1px solid #cfd8dc; border-radius:4px; font-size:0.82rem; width:125px;">
+                                    <button type="submit"
+                                        style="background:#0277bd; color:#fff; border:none; padding:0.4rem 0.65rem; border-radius:4px; font-size:0.78rem; font-weight:600; cursor:pointer;">
+                                        Salvar
+                                    </button>
+                                </form>
+                            </td>
+                            <td style="text-align:center;">
+                                <form action="{{ url_for('alternar_status_usuario', usuario_id=u['id']) }}"
+                                    method="POST">
+                                    {% if u['ativo'] == 1 %}
+                                    <button type="submit"
+                                        style="background:#c62828; color:#fff; border:none; padding:0.4rem 0.7rem; border-radius:4px; font-size:0.78rem; font-weight:600; cursor:pointer;">
+                                        Desativar
+                                    </button>
+                                    {% else %}
+                                    <button type="submit"
+                                        style="background:#2e7d32; color:#fff; border:none; padding:0.4rem 0.7rem; border-radius:4px; font-size:0.78rem; font-weight:600; cursor:pointer;">
+                                        Reativar
+                                    </button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align:center; color:#607d8b; padding:1.5rem;">Nenhum colaborador
+                                cadastrado.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+
+</html>

@@ -1,0 +1,264 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: #eef5f9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 1rem;
+}
+
+.login-container {
+    background-color: #ffffff;
+    width: 100%;
+    max-width: 400px;
+    padding: 2.5rem 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    border-top: 5px solid #0277bd;
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.login-header h1 {
+    color: #01579b;
+    font-size: 1.5rem;
+    margin-bottom: 0.3rem;
+}
+
+.login-header p {
+    color: #607d8b;
+    font-size: 0.9rem;
+}
+
+.input-group {
+    margin-bottom: 1.2rem;
+}
+
+.input-group label {
+    display: block;
+    color: #37474f;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+}
+
+.input-group input,
+.form-grid select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #cfd8dc;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    background-color: #ffffff;
+    transition: border-color 0.2s;
+}
+
+.input-group input:focus,
+.form-grid select:focus {
+    outline: none;
+    border-color: #0277bd;
+}
+
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-wrapper input {
+    padding-right: 4.5rem;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 0.75rem;
+    background: none;
+    border: none;
+    color: #0277bd;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.toggle-password:hover {
+    text-decoration: underline;
+}
+
+.btn-entrar {
+    width: 100%;
+    padding: 0.85rem;
+    background-color: #0277bd;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-entrar:hover {
+    background-color: #01579b;
+}
+
+/* Estilos do Painel (Dashboard) */
+body.dashboard-body {
+    display: block;
+    padding: 0;
+    background-color: #f4f8fb;
+}
+
+.topbar {
+    background-color: #01579b;
+    color: #ffffff;
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.topbar-brand h1 {
+    font-size: 1.3rem;
+}
+
+.badge-setor {
+    background-color: #0288d1;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.topbar-user {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    font-size: 0.95rem;
+}
+
+.btn-sair {
+    background-color: #ffffff;
+    color: #01579b;
+    padding: 0.45rem 1rem;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.btn-sair:hover {
+    background-color: #e1f5fe;
+}
+
+.dashboard-container {
+    max-width: 1100px;
+    margin: 2rem auto;
+    padding: 0 1.5rem;
+}
+
+.dashboard-container h2 {
+    color: #263238;
+    margin-bottom: 0.3rem;
+}
+
+.dashboard-subtitle {
+    color: #607d8b;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+}
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+}
+
+.module-card {
+    background-color: #ffffff;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    border-left: 4px solid #0277bd;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.module-card.admin-card {
+    border-left-color: #00695c;
+}
+
+.module-card h3 {
+    color: #01579b;
+    font-size: 1.15rem;
+    margin-bottom: 0.6rem;
+}
+
+.module-card p {
+    color: #546e7a;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin-bottom: 1.2rem;
+}
+
+.btn-modulo {
+    display: inline-block;
+    text-align: center;
+    background-color: #0277bd;
+    color: #ffffff;
+    padding: 0.6rem 1rem;
+    border-radius: 5px;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.btn-modulo:hover {
+    background-color: #01579b;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.data-table th, .data-table td {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #eceff1;
+}
+
+.data-table th {
+    background-color: #f1f8fe;
+    color: #01579b;
+    font-weight: 600;
+}
+
+.data-table tr:hover {
+    background-color: #f9fcff;
+}
