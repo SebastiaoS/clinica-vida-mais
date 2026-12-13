@@ -1,6 +1,6 @@
 # 🏥 Clínica Vida+ — Sistema Ambulatorial Integrado
 
-Sistema web desenvolvido em **Python (Flask)** e **SQLite** para gerenciamento completo do fluxo de atendimento clínico, integrando Recepção, Enfermagem, Corpo Médico, Laboratório e Administração.
+Sistema web desenvolvido em **Python (Flask)** e **SQLite** para gerenciamento completo do fluxo de atendimento clínico, integrando Recepção, Enfermagem, Corpo Médico, Laboratório e Administração, como atividade avaliativa desenvolvida para aprovação na disciplina de Projeto integradointerdisciplinar - ADS - Anhanguera.
 
 ## 🚀 Como Executar o Projeto
 
